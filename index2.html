@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Meme Generator</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial;
+  background:#0f1f17;
+  padding:20px;
+}
+
+.main-container{
+  position:relative;
+  width:100%;
+  max-width:1500px;
+  min-height:92vh;
+  margin:auto;
+  background:#16281f;
+  border-radius:24px;
+  padding:20px;
+  overflow:hidden;
+  box-shadow:0 10px 35px rgba(0,0,0,0.45);
+}
+
+.title{
+  text-align:center;
+  font-size:clamp(28px,3vw,42px);
+  font-weight:800;
+  margin-bottom:20px;
+  color:#ffd54f;
+}
+
+.circle{
+  position:absolute;
+  width:280px;
+  height:280px;
+  border-radius:50%;
+  z-index:10;
+  pointer-events:none;
+}
+
+.top-right{
+  top:-140px;
+  right:-140px;
+  background:radial-gradient(circle,#ffe082,#c6a700);
+}
+
+.bottom-left{
+  bottom:-140px;
+  left:-140px;
+  background:radial-gradient(circle,#31523d,#13221b);
+}
+
+.workspace{
+  display:flex;
+  gap:20px;
+  flex-wrap:wrap;
+  position:relative;
+  z-index:1;
+}
+
+.panel{
+  flex:1;
+  min-width:300px;
+  background:#1d3328;
+  border-radius:18px;
+  padding:18px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.preview-panel{
+  flex:1.7;
+}
+
+.preview-box{
+  flex:1;
+  min-height:420px;
+  background:#101b15;
+  border-radius:14px;
+  border:1px solid #314b3d;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  overflow:hidden;
+}
+
+canvas{
+  max-width:100%;
+  max-height:100%;
+}
+
+.action-buttons{
+  display:flex;
+  gap:10px;
+}
+
+button{
+  flex:1;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  font-weight:600;
+}
+
+button:hover{
+  transform:translateY(-2px);
+  transition:0.2s;
+  opacity:0.95;
+}
+
+.download-btn{
+  background:#c6a700;
+  color:#111;
+}
+
+.reset-btn{
+  background:#31523d;
+  color:#ffe082;
+}
+
+.section{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+label{
+  font-weight:700;
+  color:#ffe082;
+}
+
+input,
+select{
+  padding:10px;
+  border:1px solid #476856;
+  border-radius:10px;
+  background:#13221b;
+  color:#f5f5f5;
+}
+
+.row{
+  display:flex;
+  gap:10px;
+}
+
+.row .section{
+  flex:1;
+}
+
+.drop-box{
+  border:2px dashed #6d8d74;
+  padding:25px;
+  text-align:center;
+  border-radius:12px;
+  cursor:pointer;
+  background:#13221b;
+  color:#f5f5f5;
+}
+
+.color-preview{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+
+.color-preview input{
+  width:50px;
+  height:40px;
+  border:none;
+  cursor:pointer;
+  background:none;
+}
+
+.color-preview span{
+  padding:8px 10px;
+  background:#13221b;
+  border:1px solid #476856;
+  border-radius:8px;
+  color:#fff8dc;
+  font-weight:600;
+}
+</style>
+</head>
+
+<body>
+
+<div class="main-container">
+
+<div class="circle top-right"></div>
+<div class="circle bottom-left"></div>
+
+<h1 class="title">Meme Generator</h1>
+
+<div class="workspace">
+
+<!-- PREVIEW -->
+<div class="panel preview-panel">
+
+  <div class="preview-box">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div class="action-buttons">
+    <button class="download-btn" onclick="downloadMeme()">Download</button>
+    <button class="reset-btn" onclick="resetAll()">Reset</button>
+  </div>
+
+</div>
+
+<!-- EDITOR -->
+<div class="panel">
+
+  <div class="section">
+    <label>Upload Image</label>
+
+    <div class="drop-box" id="dropBox">
+      Click or Drop Image
+      <input type="file" id="fileInput" hidden>
+    </div>
+  </div>
+
+  <div class="section">
+    <label>Top Text</label>
+    <input id="topText">
+  </div>
+
+  <div class="section">
+    <label>Bottom Text</label>
+    <input id="bottomText">
+  </div>
+
+  <div class="row">
+
+    <div class="section">
+      <label>Font</label>
+
+      <select id="font">
+        <option>Arial</option>
+        <option>Impact</option>
+        <option>Calibri</option>
+      </select>
+    </div>
+
+    <div class="section">
+      <label>Size</label>
+      <input type="range" id="size" min="20" max="80" value="40">
+    </div>
+
+  </div>
+
+  <div class="row">
+
+    <div class="section">
+      <label>Text Color</label>
+
+      <div class="color-preview">
+        <input type="color" id="textColor" value="#ffffff">
+        <span id="textColorShow">#ffffff</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Outline</label>
+
+      <div class="color-preview">
+        <input type="color" id="outlineColor" value="#000000">
+        <span id="outlineColorShow">#000000</span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FILTERS -->
+  <div class="section">
+
+    <label>Filters</label>
+
+    <div class="row">
+      <button onclick="setFilter('none')">Original</button>
+      <button onclick="setFilter('grayscale')">Gray</button>
+    </div>
+
+    <div class="row">
+      <button onclick="setFilter('invert')">Invert</button>
+      <button onclick="setFilter('sepia')">Sepia</button>
+    </div>
+
+    <div class="row">
+      <button onclick="setFilter('edge')">Edge</button>
+      <button onclick="setFilter('blur')">Blur</button>
+      <button onclick="setFilter('sharpen')">Sharpen</button>
+    </div>
+
+  </div>
+
+  <div class="row">
+
+    <div class="section">
+      <label>Brightness</label>
+      <input type="range" id="brightness" min="-100" max="100" value="0">
+    </div>
+
+    <div class="section">
+      <label>Contrast</label>
+      <input type="range" id="contrast" min="-100" max="100" value="0">
+    </div>
+
+  </div>
+
+</div>
+</div>
+</div>
+
+<script>
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+const fileInput=document.getElementById("fileInput");
+const dropBox=document.getElementById("dropBox");
+
+const topText=document.getElementById("topText");
+const bottomText=document.getElementById("bottomText");
+
+const font=document.getElementById("font");
+const size=document.getElementById("size");
+
+const textColor=document.getElementById("textColor");
+const outlineColor=document.getElementById("outlineColor");
+
+const textColorShow=document.getElementById("textColorShow");
+const outlineColorShow=document.getElementById("outlineColorShow");
+
+let img=new Image();
+
+let topObj={x:0,y:60,text:""};
+let bottomObj={x:0,y:0,text:""};
+
+let filter="none";
+let brightness=0;
+let contrast=0;
+
+let originalData=null;
+
+let drag=null;
+let offsetX=0;
+let offsetY=0;
+
+/* LIVE UPDATES */
+font.onchange=draw;
+size.oninput=draw;
+
+textColor.oninput=()=>{
+  textColorShow.textContent=textColor.value;
+  draw();
+}
+
+outlineColor.oninput=()=>{
+  outlineColorShow.textContent=outlineColor.value;
+  draw();
+}
+
+topText.oninput=e=>{
+  topObj.text=e.target.value;
+  draw();
+}
+
+bottomText.oninput=e=>{
+  bottomObj.text=e.target.value;
+  draw();
+}
+
+/* UPLOAD */
+dropBox.onclick=()=>fileInput.click();
+
+fileInput.onchange=e=>{
+
+  let reader=new FileReader();
+
+  reader.onload=ev=>{
+
+    img.onload=()=>{
+
+      canvas.width=img.width;
+      canvas.height=img.height;
+
+      topObj={
+        x:canvas.width/2,
+        y:60,
+        text:""
+      };
+
+      bottomObj={
+        x:canvas.width/2,
+        y:canvas.height-60,
+        text:""
+      };
+
+      draw();
+    }
+
+    img.src=ev.target.result;
+  }
+
+  reader.readAsDataURL(e.target.files[0]);
+}
+
+/* DRAW */
+function draw(){
+
+  if(!img.src) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+
+  originalData=ctx.getImageData(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+
+  applyFilters();
+
+  ctx.font=`bold ${size.value}px ${font.value}`;
+
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+
+  drawText(topObj);
+  drawText(bottomObj);
+}
+
+/* TEXT */
+function drawText(t){
+
+  if(!t.text) return;
+
+  ctx.lineWidth=6;
+
+  ctx.strokeStyle=outlineColor.value;
+  ctx.fillStyle=textColor.value;
+
+  ctx.strokeText(t.text,t.x,t.y);
+  ctx.fillText(t.text,t.x,t.y);
+}
+
+/* FILTER */
+function setFilter(t){
+  filter=t;
+  draw();
+}
+
+document.getElementById("brightness").oninput=e=>{
+  brightness=+e.target.value;
+  draw();
+}
+
+document.getElementById("contrast").oninput=e=>{
+  contrast=+e.target.value;
+  draw();
+}
+
+/* FILTER ENGINE */
+function applyFilters(){
+
+  if(!originalData) return;
+
+  let data=new ImageData(
+    new Uint8ClampedArray(originalData.data),
+    originalData.width,
+    originalData.height
+  );
+
+  let d=data.data;
+
+  let factor=
+  (259*(contrast+255))/
+  (255*(259-contrast));
+
+  for(let i=0;i<d.length;i+=4){
+
+    let r=d[i];
+    let g=d[i+1];
+    let b=d[i+2];
+
+    if(filter==="grayscale"){
+
+      let avg=(r+g+b)/3;
+
+      r=avg;
+      g=avg;
+      b=avg;
+    }
+
+    if(filter==="invert"){
+
+      r=255-r;
+      g=255-g;
+      b=255-b;
+    }
+
+    if(filter==="sepia"){
+
+      let tr=0.393*r+0.769*g+0.189*b;
+      let tg=0.349*r+0.686*g+0.168*b;
+      let tb=0.272*r+0.534*g+0.131*b;
+
+      r=tr;
+      g=tg;
+      b=tb;
+    }
+
+    r+=brightness;
+    g+=brightness;
+    b+=brightness;
+
+    r=factor*(r-128)+128;
+    g=factor*(g-128)+128;
+    b=factor*(b-128)+128;
+
+    d[i]=Math.max(0,Math.min(255,r));
+    d[i+1]=Math.max(0,Math.min(255,g));
+    d[i+2]=Math.max(0,Math.min(255,b));
+  }
+
+  ctx.putImageData(data,0,0);
+
+  /* EDGE */
+  if(filter==="edge"){
+
+    let src=ctx.getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    let out=ctx.createImageData(
+      canvas.width,
+      canvas.height
+    );
+
+    let s=src.data;
+    let o=out.data;
+    let w=canvas.width;
+
+    for(let y=1;y<canvas.height-1;y++){
+
+      for(let x=1;x<w-1;x++){
+
+        let i=(y*w+x)*4;
+
+        let gx=
+        -s[i-w*4-4]+s[i-w*4+4]
+        -2*s[i-4]+2*s[i+4]
+        -s[i+w*4-4]+s[i+w*4+4];
+
+        let gy=
+        -s[i-w*4-4]-2*s[i-w*4]-s[i-w*4+4]
+        +s[i+w*4-4]+2*s[i+w*4]+s[i+w*4+4];
+
+        let g=Math.sqrt(gx*gx+gy*gy);
+
+        o[i]=g;
+        o[i+1]=g;
+        o[i+2]=g;
+        o[i+3]=255;
+      }
+    }
+
+    ctx.putImageData(out,0,0);
+  }
+
+  /* BLUR + SHARPEN */
+  if(filter==="blur"||filter==="sharpen"){
+
+    let src=ctx.getImageData(
+      0,
+      0,
+      canvas.width,
+      canvas.height
+    );
+
+    let out=ctx.createImageData(
+      canvas.width,
+      canvas.height
+    );
+
+    let s=src.data;
+    let o=out.data;
+    let w=canvas.width;
+
+    let k=
+    filter==="blur"
+    ?[
+      1/9,1/9,1/9,
+      1/9,1/9,1/9,
+      1/9,1/9,1/9
+    ]
+    :[
+      0,-1,0,
+      -1,5,-1,
+      0,-1,0
+    ];
+
+    for(let y=1;y<canvas.height-1;y++){
+
+      for(let x=1;x<w-1;x++){
+
+        let i=(y*w+x)*4;
+
+        let p=0;
+
+        for(let j=-1;j<=1;j++){
+
+          for(let l=-1;l<=1;l++){
+
+            let idx=
+            ((y+j)*w+(x+l))*4;
+
+            p+=
+            s[idx]*
+            k[(j+1)*3+(l+1)];
+          }
+        }
+
+        o[i]=p;
+        o[i+1]=p;
+        o[i+2]=p;
+        o[i+3]=255;
+      }
+    }
+
+    ctx.putImageData(out,0,0);
+  }
+}
+
+/* DRAG */
+canvas.onmousedown=e=>{
+
+  const r=canvas.getBoundingClientRect();
+
+  let p={
+    x:(e.clientX-r.left)*(canvas.width/r.width),
+    y:(e.clientY-r.top)*(canvas.height/r.height)
+  };
+
+  if(hit(p,topObj)) drag=topObj;
+  else if(hit(p,bottomObj)) drag=bottomObj;
+
+  if(drag){
+
+    offsetX=p.x-drag.x;
+    offsetY=p.y-drag.y;
+  }
+}
+
+canvas.onmousemove=e=>{
+
+  const r=canvas.getBoundingClientRect();
+
+  let p={
+    x:(e.clientX-r.left)*(canvas.width/r.width),
+    y:(e.clientY-r.top)*(canvas.height/r.height)
+  };
+
+  canvas.style.cursor=
+  hit(p,topObj)||hit(p,bottomObj)
+  ?"crosshair"
+  :"default";
+
+  if(!drag) return;
+
+  drag.x=p.x-offsetX;
+  drag.y=p.y-offsetY;
+
+  draw();
+}
+
+canvas.onmouseup=()=>drag=null;
+canvas.onmouseleave=()=>drag=null;
+
+/* HITBOX */
+function hit(p,t){
+
+  let w=ctx.measureText(
+    t.text||""
+  ).width;
+
+  let h=parseInt(size.value||40);
+
+  return(
+    p.x>t.x-w/2 &&
+    p.x<t.x+w/2 &&
+    p.y>t.y-h/2 &&
+    p.y<t.y+h/2
+  );
+}
+
+/* RESET */
+function resetAll(){
+
+  topText.value="";
+  bottomText.value="";
+
+  topObj.text="";
+  bottomObj.text="";
+
+  filter="none";
+
+  brightness=0;
+  contrast=0;
+
+  document.getElementById("brightness").value=0;
+  document.getElementById("contrast").value=0;
+
+  draw();
+}
+
+/* DOWNLOAD */
+function downloadMeme(){
+
+  let a=document.createElement("a");
+
+  a.download="meme.png";
+
+  a.href=canvas.toDataURL();
+
+  a.click();
+}
+
+</script>
+</body>
+</html>
